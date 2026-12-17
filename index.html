@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en" data-version="9.4">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKATERR • Scheveningen</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="graphics.js"></script>
+<script defer src="park-rails.js"></script>
+<script defer src="world.js"></script>
+<script defer src="tram.js"></script>
+<script defer src="yantai.js"></script>
+<script defer src="skate.js"></script>
+<script defer src="audio/playlist.js"></script>
+<script defer src="sound.js"></script>
+<script defer src="game.js"></script>
+</head>
+<body>
+<main id="stage">
+  <canvas id="view" aria-label="Third-person 3D skateboarding in Scheveningen"></canvas>
+  <div id="hud" hidden>
+    <div class="brand">SKATERR<span id="riding-version"></span><small id="district">BOULEVARD</small><small id="cheat-status" hidden>CHEATS ACTIVE</small></div>
+    <div class="score"><small id="score-label">SESSION SCORE</small><strong id="score">0</strong><small id="score-record"><span id="best-label">BEST</span> <span id="best">0</span></small></div>
+    <div id="run-clock" hidden><small id="run-name"></small><strong id="run-seconds">45</strong></div>
+    <div id="lesson-hud" hidden><small id="lesson-step"></small><strong id="lesson-prompt"></strong></div>
+    <div id="call-hud" hidden aria-live="polite"><strong id="call-trick"></strong><small id="call-input"></small></div>
+    <output id="performance" hidden aria-label="Rendering performance"></output>
+    <div id="combo" aria-live="polite"></div>
+    <div class="speed"><strong id="speed">0</strong> KM/H <small id="stance">SKATEBOARD</small></div>
+    <output id="track-now" hidden aria-live="polite"></output>
+    <div class="hint" id="hint"></div>
+    <canvas id="route-map" width="216" height="216" role="img" aria-label="Route map with six skating districts and your rider position"></canvas>
+    <button id="pause" class="pause" aria-label="Pause game">Ⅱ</button>
+    <div id="toast" aria-live="polite"></div>
+    <div id="touch-controls" hidden>
+      <div class="touch-steer">
+        <button data-ride="left" aria-label="Steer left">◀</button>
+        <button data-ride="right" aria-label="Steer right">▶</button>
+        <button data-ride="brake">Brake</button>
+        <button data-ride="reset">Reset</button>
+      </div>
+      <div class="touch-tricks">
+        <button data-ride="kickflip">Flip</button>
+        <button data-ride="shuv">Shuv</button>
+        <button data-ride="grind">Grind</button>
+        <button data-ride="push">Push</button>
+        <button data-ride="jump">Ollie</button>
+      </div>
+    </div>
+  </div>
+  <div id="duel-hud" hidden>
+    <div class="duel-player" data-duel-player="0">
+      <small id="duel-input-0">PLAYER 1</small>
+      <strong id="duel-score-0">0</strong>
+      <span id="duel-status-0"></span>
+      <small id="duel-combo-0"></small>
+    </div>
+    <div class="duel-player" data-duel-player="1">
+      <small id="duel-input-1">PLAYER 2</small>
+      <strong id="duel-score-1">0</strong>
+      <span id="duel-status-1"></span>
+      <small id="duel-combo-1"></small>
+    </div>
+    <div id="duel-clock"><small id="duel-phase">TO CARLTON BEACH</small><strong id="duel-seconds">3</strong></div>
+    <canvas id="duel-map" width="216" height="216" role="img" aria-label="Course to Carlton Beach and both rider positions"></canvas>
+    <button id="duel-pause" class="pause" aria-label="Pause race">Ⅱ</button>
+  </div>
+  <section id="overlay" aria-labelledby="heading">
+    <div class="panel">
+      <div class="edition">RHINO ENTERPRISES <b> / </b> <span id="level-badge">LEVEL 1</span></div>
+      <h1 id="heading">SKATERR<span id="menu-version"></span></h1>
+      <p class="subtitle">SCHEVENINGEN EDITION</p>
+      <p id="menu-note">Ride the boulevard, catch air in the plaza, and roll out over the North Sea.</p>
+      <div id="duel-result" hidden>
+        <strong id="duel-outcome"></strong>
+        <span id="duel-time-award"></span>
+        <span id="duel-point-award"></span>
+      </div>
+      <div class="options">
+        <label>BOARD<select id="board"></select></label>
+        <label>GRAPHICS<select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="auto">Auto</option></select></label>
+        <label>STEERING<select id="steering"><option value="relaxed">Relaxed</option><option value="standard">Standard</option><option value="sharp">Sharp</option></select></label>
+        <div class="input-choice">
+          <label>CONTROLS<select id="input-mode"><option value="auto">Auto</option><option value="keyboard">Keyboard</option><option value="controller">Controller</option><option value="touch">Touch</option></select></label>
+          <button type="button" id="keyboard-info" aria-label="Show or hide keyboard controls" aria-controls="keyboard-help" aria-expanded="false" hidden>i</button>
+        </div>
+        <label>RIDE<select id="ride-mode"><option value="free">Level 1 · Scheveningen (Free roam)</option><option value="pump-arena">Level 2 · North Sea Pumptrack</option><option value="yantai">Level 3 · Yantai Phoenix Lake</option><option value="tram9">Tram 9 · Zwarte Pad to Centraal</option></select></label>
+        <label id="spot-control">START SPOT<select id="start-spot"></select></label>
+        <label id="yantai-spot-control" hidden>YANTAI START SPOT<select id="yantai-start-spot"></select></label>
+        <output id="course-best" hidden><small id="course-best-label">COURSE BEST</small><strong id="course-best-value">0</strong></output>
+      </div>
+      <section id="keyboard-help" aria-labelledby="keyboard-help-title" hidden>
+        <h2 id="keyboard-help-title">Keyboard controls</h2>
+        <dl>
+          <dt>Push / brake</dt><dd><kbd>↑</kbd> / <kbd>↓</kbd></dd>
+          <dt>Steer</dt><dd><kbd>←</kbd> / <kbd>→</kbd></dd>
+          <dt>Ollie / high ollie</dt><dd><kbd>W</kbd> / <kbd>W</kbd> ×2</dd>
+          <dt>Kickflip / shuv-it</dt><dd><kbd>A</kbd> / <kbd>D</kbd> in the air</dd>
+          <dt>Grind</dt><dd>Tap or hold <kbd>S</kbd> near a rail</dd>
+          <dt>Manual / nose manual</dt><dd>Hold <kbd>M</kbd> / <kbd>N</kbd></dd>
+          <dt>Heelflip / 360 shuv</dt><dd><kbd>U</kbd> / <kbd>I</kbd> in the air</dd>
+          <dt>Indy grab</dt><dd>Hold <kbd>G</kbd> in the air</dd>
+          <dt>Look around</dt><dd><kbd>Q</kbd> / <kbd>E</kbd></dd>
+          <dt>Respawn / pause</dt><dd><kbd>R</kbd> / <kbd>Esc</kbd></dd>
+        </dl>
+      </section>
+      <div id="board-profile">
+        <p id="board-note"></p>
+        <div class="board-meters">
+          <label>SPEED <meter id="board-speed" min="0" max="20"></meter></label>
+          <label>TURN <meter id="board-turn" min="0" max="3.5"></meter></label>
+          <label>POP <meter id="board-pop" min="0" max="6"></meter></label>
+        </div>
+        <div class="kit-options">
+          <label>RIDER KIT<select id="rider-kit"></select></label>
+          <button id="gear-view" aria-pressed="false">Inspect gear</button>
+        </div>
+      </div>
+      <button id="play" class="primary">Start riding <span>↗</span></button>
+      <button id="leave-level" class="window-option" hidden>Exit Level 2</button>
+      <div id="pad" class="pad">Arrow keys to ride · W A S D for tricks</div>
+      <small id="tram-credit" hidden>Route data © OpenStreetMap contributors</small>
+      <details id="sound-settings"><summary>Sound settings</summary>
+        <div class="options tuning-options">
+          <label>SKATE SOUNDS<select id="sound-level"><option value="muted">Muted</option><option value="low">Low</option><option value="full">Full</option></select></label>
+          <label>WHEEL VOLUME<select id="wheel-volume"><option value="0">Off</option><option value="25">25%</option><option value="50">50%</option><option value="70">70%</option><option value="100">100%</option></select></label>
+          <label>SOUNDTRACK<select id="music-level"><option value="on">On</option><option value="off">Off</option></select></label>
+          <label>MUSIC VOLUME<select id="music-volume"><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select></label>
+          <label>TRACK<select id="music-track"></select></label>
+        </div>
+      </details>
+      <details id="tuning"><summary>Controller, camera and lighting</summary>
+        <div class="options tuning-options">
+          <label>STICK LAYOUT<select id="stick-layout"><option value="standard">Left stick steers</option><option value="southpaw">Right stick steers</option></select></label>
+          <label>CAMERA FOLLOW<select id="camera-follow"><option value="chase">Chase</option><option value="steady">Steady</option></select></label>
+          <label>CAMERA Y<select id="camera-y"><option value="normal">Normal</option><option value="inverted">Inverted</option></select></label>
+          <label>LIGHTING<select id="scene-light"><option value="sunset">Sunset</option><option value="afternoon">Afternoon</option><option value="twilight">Blue hour</option></select></label>
+          <label id="vibration-control" hidden>XBOX VIBRATION<select id="vibration"><option value="on">On</option><option value="off">Off</option></select></label>
+        </div>
+      </details>
+      <details id="cheats-menu"><summary>Cheats</summary>
+        <div class="options tuning-options">
+          <label>100 KM/H<select id="cheat-speed"><option value="off">Off</option><option value="on">On</option></select></label>
+          <label>FIVE OLLIES<select id="cheat-jump"><option value="off">Off</option><option value="on">On</option></select></label>
+          <label>PERFECT GRIND<select id="cheat-grind"><option value="off">Off</option><option value="on">On</option></select></label>
+          <label>SLOW MOTION<select id="cheat-slow"><option value="off">Off</option><option value="on">On · 0.5×</option></select></label>
+        </div>
+        <p>Free ride only. Tap Ollie again in the air. Perfect Grind widens the rail catch. Cheat rides use a separate score.</p>
+      </details>
+      <details id="skills-menu"><summary>Skills <span id="skill-count"></span></summary>
+        <ul id="skill-list"></ul>
+      </details>
+      <details id="controls"><summary>Controls</summary>
+        <dl><dt>Push / brake</dt><dd>↑ / ↓ · RT / LT</dd>
+          <dt>Steer</dt><dd>← / → · Left stick</dd>
+          <dt>Ollie / high ollie</dt><dd>W / W ×2 · A / A ×2</dd>
+          <dt>Kickflip / shuv-it</dt><dd>A / D · X / B</dd>
+          <dt>Grind / slide</dt><dd>Tap S · Hold Y</dd>
+          <dt>Manual</dt><dd>Hold M · Hold RB</dd>
+          <dt>Look around</dt><dd>Q / E · Right stick</dd>
+          <dt>Respawn / pause</dt><dd>R / Esc · View / Menu</dd>
+          <dt>Menu steering</dt><dd>LB / RB</dd><dt>Menu sound</dt><dd>LT / RT</dd>
+          <dt>Menu ride / restart</dt><dd>View / X</dd></dl>
+        <dl><dt>Menu stick layout</dt><dd>Y</dd><dt>Menu camera follow</dt><dd>B</dd><dt>Menu camera Y</dt><dd>Right-stick click</dd><dt>Menu start spot</dt><dd>Left-stick click</dd><dt>Lighting in Free roam menu</dt><dd>X</dd></dl>
+        <dl><dt>Heelflip / 360 shuv</dt><dd>U / I · LB+X / LB+B</dd><dt>Indy grab in air</dt><dd>Hold G · Hold LT</dd><dt>Nose manual</dt><dd>Hold N · RB + steer stick up</dd></dl>
+        <dl><dt>Pump in pump sessions</dt><dd>Tap ↑ after a crest · Tap RT</dd>
+          <dt>Pump rollers in Free roam</dt><dd>Hold C · Hold LB downhill</dd>
+          <dt>Cross-step on Cruiser or Dancer</dt><dd>Hold H · Hold LB + RB while coasting</dd></dl>
+      </details>
+      <button id="fullscreen" class="window-option" hidden>Toggle fullscreen <kbd>F11</kbd></button>
+      <button id="restart-run" class="window-option" hidden>Restart timed run <kbd>X</kbd></button>
+    </div>
+  </section>
+</main>
+</body>
+</html>
