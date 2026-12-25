@@ -1,10 +1,10 @@
 # SkaterR · Scheveningen Edition
 
-**[Download SkaterR 9.4 for Mac (ZIP, 6.6 MB)](https://github.com/rpg86x/Skaterr-Play/raw/gh-pages/downloads/Skaterr-Play-9.4-macOS.zip)** · macOS 12 or later · Apple silicon and Intel
+**[Download SkaterR 9.4 for Mac (ZIP, 36.6 MB)](https://github.com/rpg86x/Skaterr-Play/raw/gh-pages/downloads/Skaterr-Play-9.4-macOS.zip)** · macOS 12 or later · Apple silicon and Intel
 
 Unzip the download, drag **Skaterr Play.app** to Applications and open it. This build is ad hoc signed and has not been notarized by Apple. macOS may block the first launch. If you trust this download, use **Open Anyway** in System Settings → Privacy & Security after attempting to open it.
 
-The game and skating effects work offline. The soundtrack is optional and separate. To add your original MP3s, choose **Skaterr Play → Import Original Tracks…** (⌘I), select the files with their original names and restart the app.
+All 10 original tracks are included in the app. Start a ride to hear the soundtrack. The game, music and skating effects work offline.
 
 ## Browser edition
 
