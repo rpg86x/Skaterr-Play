@@ -1,0 +1,4 @@
+build/
+assets/
+tests/build/
+*.keystore
