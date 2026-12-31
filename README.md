@@ -1,6 +1,6 @@
 # SkaterR · Scheveningen Edition
 
-**[Play SkaterR in your browser](https://rpg86x.github.io/Skaterr-Play/)** · 13.7 with Agent T and double ollies
+**[Play SkaterR in your browser](https://rpg86x.github.io/Skaterr-Play/)** · 14.0 with Agent T, double ollies and one-click browser updates
 
 Press **P** to choose a rider, **F** for the map or **F2** for Free Ride cheats. Press **Space** again before landing for a second jump. Play solo or share the screen for local battles. The downloadable apps below remain at 9.4.
 

@@ -1360,6 +1360,67 @@ if(mapContext){
 
 
 const desktop=window.skaterrDesktop===true?window.chrome?.webview:null;
+const updates=setupUpdates();
+function setupUpdates(){
+  const button=$('game-update'),current=document.documentElement.dataset.version;
+  const onPages=location.origin==='https://rpg86x.github.io'&&location.pathname.startsWith('/Skaterr-Play/');
+  const status=$('update-status');
+  status.hidden=!(desktop||onPages);
+  status.textContent='Checking GitHub for updates…';
+  const progress=document.createElement('dialog');
+  progress.id='installing';
+  progress.textContent='Updating SkaterR… The game will restart.';
+  progress.addEventListener('cancel',e=>e.preventDefault());
+  document.body.append(progress);
+  window.addEventListener('keydown',e=>{
+    if(progress.open){e.preventDefault();e.stopImmediatePropagation();}
+  },true);
+  function offer(version,error=false){
+    if(progress.open)progress.close();
+    status.textContent='SkaterR '+version+' available · Update from the main menu';
+    button.hidden=false;
+    button.toggleAttribute('data-error',error);
+    button.querySelector('span').textContent=error?'Update failed · Retry':'Update now';
+    button.querySelector('kbd').textContent=version;
+    button.title='Install SkaterR '+version+' and restart. The current ride will end.';
+    button.onclick=()=>{
+      if(active||progress.open)return;
+      if(desktop){
+        progress.showModal();
+        desktop.postMessage('install-update');
+      }else{
+        const url=new URL('index.html',location.href);
+        url.searchParams.set('v',version);
+        location.replace(url.href);
+      }
+    };
+  }
+  if(desktop){
+    desktop.addEventListener('message',({data})=>{
+      if(data?.kind==='update')offer(data.version,data.failed);
+      if(data?.kind==='update-current')status.textContent='SkaterR '+current+' · Up to date';
+      if(data?.kind==='update-offline')status.textContent='Update check unavailable · Check your connection and GitHub CLI sign-in.';
+    });
+  }else if(onPages){
+    // Check the deployed page, never a build that is still publishing.
+    const check=async()=>{
+      try{
+        const url=new URL('index.html',location.href);
+        url.searchParams.set('check',Date.now());
+        const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});
+        if(!response.ok)throw Error();
+        const next=(await response.text()).match(/<html\b[^>]*data-version="(\d+\.\d+)"/)?.[1];
+        if(!next)throw Error();
+        const [a,b]=next.split('.').map(Number),[x,y]=current.split('.').map(Number);
+        if(a>x||a===x&&b>y)offer(next);
+        else status.textContent='SkaterR '+current+' · Up to date';
+      }catch{status.textContent='Update check unavailable · Try again when online.';}
+    };
+    check();
+    window.addEventListener('online',check);
+  }
+  return progress;
+}
 const nativeEdges=new Map(), nativeAlternateEdges=new Map();
 const defaultTouch=!desktop&&matchMedia('(pointer:coarse)').matches;
 let inputMode='auto', touchMode=defaultTouch;
@@ -2957,6 +3018,7 @@ function tick(now){
   last=now;
   time+=dt;
   const input=sampleInput();
+  if(updates.open){requestAnimationFrame(tick);return;}
   if(riderPicker.isOpen){
     riderPicker.input(input);
     requestAnimationFrame(tick);

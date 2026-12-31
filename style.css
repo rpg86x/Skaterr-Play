@@ -287,6 +287,13 @@ dl{display:grid;grid-template-columns:1fr 1.35fr;gap:4px 8px}dd{margin:0;color:#
 #launch-actions button::before{background:#121732ed;border:1px solid #878bbb70;box-shadow:none}
 #launch-actions svg{stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round;width:1.15em;height:1.15em}
 #launch-actions #race-open{color:var(--mint)}
+#launch-actions #game-update{color:var(--mint)}
+#overlay:not([data-setup]) #update-status{display:none}
+#update-status{display:block;color:var(--mint);font-size:13px;margin:6px 0}
+#launch-actions #game-update::before{background:#102e3a;border-color:var(--mint)}
+#launch-actions #game-update[data-error]{color:var(--orange)}
+#installing{background:#111c37;color:#fff4db;border:2px solid var(--mint);padding:24px;font:700 18px system-ui}
+#installing::backdrop{background:#070e25c9}
 #launch-actions #cheats-open{color:var(--orange)}
 #launch-actions #cheats-open[data-on]{color:var(--mint)}
 #launch-actions kbd{font:700 .72em system-ui;font-style:normal;margin-left:auto;border:1px solid currentColor;opacity:.72;padding:.1em .45em;border-radius:4px}
