@@ -96,6 +96,9 @@ const tramBounds={
   north:Math.min(...tramTrack.map(p=>p.z))-32, south:Math.max(...tramTrack.map(p=>p.z))+32
 };
 const tramTrackCenter=1.74, tramGauge=.72, tramHalfLength=13.6;
+const tramWireHeight=3.88, tramRoofHeight=2.92, tramSpeed=8.2, tramWireDropSpeed=.45;
+const tramTransferTime=.57, tramRoofDropTime=.375;
+const tramPartOffsets=[-10.1,-3.37,3.37,10.1];
 const tramSections=[125,365,635,895];
 const tramSegments=tramTrack.slice(1).map((b,i)=>{
   const a=tramTrack[i], dx=b.x-a.x, dz=b.z-a.z, length=Math.hypot(dx,dz);
@@ -129,46 +132,183 @@ function tramProject(x,z){
   return {distance,side};
 }
 
+function tramPartPose(car,offset,distance=car.distance){
+  return tramPose(distance+offset,car.lane*tramTrackCenter);
+}
+
+function makeTramLaunchRamp(mesh,distance,lane,height){
+  const foot=tramPose(distance-8,lane*5.45), lip=tramPose(distance,lane*3.88);
+  const dx=lip.x-foot.x, dz=lip.z-foot.z, length=Math.hypot(dx,dz), width=2.16;
+  const forwardX=dx/length, forwardZ=dz/length, heading=Math.atan2(dx,-dz);
+  const point=(t,side,y)=>[foot.x+dx*t-forwardZ*side,y,foot.z+dz*t+forwardX*side];
+  const left=-width/2, right=width/2;
+  const toes=[point(0,left,.01),point(0,right,.01)];
+  const crest=[point(1,left,height),point(1,right,height)];
+  const base=[point(1,left,.01),point(1,right,.01)];
+  mesh.quad(toes[0],crest[0],crest[1],toes[1],'438b89',0,true);
+  mesh.tri(toes[0],base[0],crest[0],'345968',0,true);
+  mesh.tri(toes[1],crest[1],base[1],'345968',0,true);
+  mesh.quad(base[0],base[1],crest[1],crest[0],'3c6b74',0,true);
+  for(const side of [left+.07,right-.07]){
+    mesh.tube(point(0,side,.024),point(1,side,height+.018),.028,.028,'aff3d9',5);
+  }
+  for(const t of [.72,.84,.93]){
+    const mark=(progress,side)=>point(progress,side,progress*height+.025);
+    mesh.quad(mark(t-.065,-.44),mark(t,0),mark(t+.026,0),mark(t-.039,-.44),'f9d793',0,true);
+    mesh.quad(mark(t,0),mark(t-.065,.44),mark(t-.039,.44),mark(t+.026,0),'f9d793',0,true);
+  }
+  for(const t of [-.78,-.46,-.15]){
+    mesh.tri(point(t-.12,-.44,.012),point(t,0,.012),point(t-.12,.44,.012),'9ce6cf',0,true);
+  }
+  return {foot,heading,height,double:height<2.5,
+    wireSide:lane*tramTrackCenter,
+    progress(x,z){
+      const rx=x-foot.x, rz=z-foot.z;
+      const t=(rx*forwardX+rz*forwardZ)/length;
+      return t>=0&&t<=1&&Math.abs(-rx*forwardZ+rz*forwardX)<=width/2?t:-1;
+    }};
+}
+
 class TramTraffic {
   constructor(){this.reset();}
   reset(){
     this.next=0;
-    this.car=null;
+    this.comboMode=false;
+    this.freeRoam=false;
+    this.lastFreeDistance=null;
+    this.cars=[];
     this.warning=0;
     this.warningDistance=null;
+    this.warningCar=null;
+    this.warningPair=false;
+    this.warningBehind=false;
     this.hits=0;
+  }
+  roofOnCar(car,x,z,distance=car.distance){
+    for(const offset of tramPartOffsets){
+      const {x:centerX,z:centerZ,heading}=tramPartPose(car,offset,distance);
+      const dx=x-centerX, dz=z-centerZ, sin=Math.sin(heading), cos=Math.cos(heading);
+      const along=dx*sin-dz*cos, across=dx*cos+dz*sin;
+      const rear=offset===tramPartOffsets[0]?-3.2:-3.54;
+      const front=offset===tramPartOffsets.at(-1)?3.2:3.54;
+      if(along>=rear&&along<=front&&Math.abs(across)<=1.10){
+        return {car,offset,along:clamp(along,-3.18,3.18),across,heading};
+      }
+    }
+    return null;
+  }
+  roofContact(x,z,target){
+    if(target&&this.cars.includes(target)) return this.roofOnCar(target,x,z);
+    for(const car of this.cars){
+      const roof=this.roofOnCar(car,x,z);
+      if(roof) return roof;
+    }
+    return null;
+  }
+  roofPartner(roof){
+    if(!this.cars.includes(roof.car)) return null;
+    return this.cars.find(car=>car.lane!==roof.car.lane)??null;
+  }
+  canHopToRoof(rider,partner,flightTime,margin=0){
+    const {distance}=tramProject(rider.x,rider.z);
+    const direction=rider.tramRoof.car.direction;
+    const contactAt=time=>{
+      const landing=tramPose(distance+direction*tramSpeed*time,partner.lane*tramTrackCenter);
+      return this.roofOnCar(partner,landing.x,landing.z,partner.distance+partner.direction*tramSpeed*time);
+    };
+    return Boolean(contactAt(flightTime)&&(!margin||
+      (contactAt(flightTime-margin)&&contactAt(flightTime+margin))));
+  }
+  canBoardRoof(rider,margin=0){
+    const rail=rider.rail;
+    if(!rail?.tramWire) return false;
+    const car=this.cars.find(car=>car.lane===Math.sign(rail.tramSide));
+    if(!car) return false;
+    const {distance,side}=tramProject(rider.x,rider.z);
+    const t=tramRoofDropTime/tramTransferTime;
+    const dropSide=lerp(side,car.lane*(tramTrackCenter-tramGauge),t*t*(3-2*t));
+    const contactAt=time=>{
+      const landing=tramPose(distance+rail.sign*rider.speed*time,dropSide);
+      return this.roofOnCar(car,landing.x,landing.z,car.distance+car.direction*tramSpeed*time);
+    };
+    return Boolean(contactAt(tramRoofDropTime)&&(!margin||contactAt(tramRoofDropTime+margin)));
+  }
+  refillComboTraffic(distance,rideSign,lane){
+    // Alternate approaching traffic with an overtaking tram on the other track.
+    const approaching=distance+rideSign*86, following=distance-rideSign*24;
+    const meeting=(approaching+following)/2;
+    if(Math.min(approaching,following)<tramHalfLength||Math.max(approaching,following)>tramLength-tramHalfLength) return;
+    this.cars.push({distance:approaching,lane,direction:-rideSign,meeting},
+      {distance:following,lane:-lane,direction:rideSign,meeting});
   }
   step(rider,dt){
     this.warning=0;
     this.warningDistance=null;
-    if(!this.car&&this.next===tramSections.length) return false;
+    this.warningCar=null;
+    this.warningPair=false;
+    this.warningBehind=false;
+    if(!this.freeRoam&&!this.comboMode&&!this.cars.length&&this.next===tramSections.length) return false;
     const {distance,side}=tramProject(rider.x,rider.z);
-    if(!this.car&&distance>=tramSections[this.next]){
-      this.car={distance:Math.min(distance+92,tramLength-tramHalfLength),lane:Math.sign(side)||-1};
+    const rideSign=rider.rail?.sign??rider.air?.tramTransfer?.sign??
+      (Math.cos(rider.heading-tramPose(distance).heading)<0?-1:1);
+    if(this.freeRoam){
+      if(!this.cars.length&&(this.lastFreeDistance===null||Math.abs(distance-this.lastFreeDistance)>115)){
+        const lane=Math.sign(side)||-1,approach=distance+rideSign*92;
+        if(rider.rail?.tramWire) this.refillComboTraffic(distance,rideSign,lane);
+        else if(approach>tramHalfLength&&approach<tramLength-tramHalfLength) this.cars.push({distance:approach,lane,direction:-rideSign});
+        if(this.cars.length) this.lastFreeDistance=distance;
+      }
+    }else if(this.comboMode){
+      if(!this.cars.length&&rider.rail?.tramWire) this.refillComboTraffic(distance,rideSign,Math.sign(rider.rail.tramSide));
+    }else if(!this.cars.length&&distance>=tramSections[this.next]){
+      const approach=Math.min(distance+92,tramLength-tramHalfLength), lane=Math.sign(side)||-1;
+      const incoming={distance:approach,lane,direction:-1};
+      this.cars.push(incoming);
+      if(rider.rail?.tramWire){
+        const outbound=distance-28, meeting=(approach+outbound)/2;
+        incoming.meeting=meeting;
+        this.cars.push({distance:outbound,lane:-lane,direction:1,meeting});
+      }
       this.next++;
     }
-    if(!this.car) return false;
-    const car=this.car;
-    car.distance-=8.2*dt;
-    const gap=car.distance-distance;
-    if(car.distance<0||gap < -tramHalfLength-24){this.car=null;return false;}
-    const noseGap=gap-tramHalfLength;
-    if(side*car.lane>.40&&noseGap>0&&noseGap<52){
-      this.warning=-car.lane;
-      this.warningDistance=noseGap;
-      if(!car.bellSounded){
-        car.bellSounded=true;
-        rider.emitCue('tram-bell');
-      }
+    for(let i=this.cars.length-1;i>=0;i--){
+      const car=this.cars[i];
+      car.distance+=car.direction*tramSpeed*dt;
+      const gap=car.distance-distance;
+      // Keep the outbound tram alive before it has met the incoming tram.
+      const pastMeeting=(car.distance-car.meeting)*car.direction>tramHalfLength;
+      const separating=gap*(car.direction*tramSpeed-rideSign*rider.speed)>0;
+      const cleared=car.meeting===undefined?gap*(this.freeRoam?rideSign:1)<-tramHalfLength-24:
+        pastMeeting&&Math.abs(gap)>tramHalfLength+24&&separating;
+      if(car.distance<0||car.distance>tramLength||cleared) this.cars.splice(i,1);
     }
-    if(Math.abs(gap)>tramHalfLength||Math.abs(side-car.lane*tramTrackCenter)>1.24||rider.y>3.1) return false;
-    this.hits++;
-    const grindDistance=rider.tramGrindDistance;
-    rider.resetAt(tramPose(distance-7,-car.lane*3.8));
-    rider.tramGrindDistance=grindDistance;
-    rider.tell('Tram · back on the clear side');
-    rider.emitCue('bail');
-    return true;
+    if(rider.y>=tramRoofHeight) return false;
+    for(const car of this.cars){
+      const gap=car.distance-distance, noseGap=Math.abs(gap)-tramHalfLength;
+      const closing=rideSign*rider.speed-car.direction*tramSpeed;
+      if(side*car.lane>.40&&gap*closing>0&&noseGap>0&&noseGap<(this.warningDistance??52)){
+        this.warningPair=this.cars.some(other=>other!==car&&Math.abs(other.distance-car.distance)<2*tramHalfLength+8);
+        this.warningBehind=gap*rideSign<0;
+        this.warning=this.warningPair?car.lane:-car.lane;
+        this.warningDistance=noseGap;
+        this.warningCar=car;
+      }
+      if(Math.abs(gap)>tramHalfLength||Math.abs(side-car.lane*tramTrackCenter)>1.24) continue;
+      this.hits++;
+      const grindDistance=rider.tramGrindDistance;
+      const recovery=tramPose(distance-7*(this.freeRoam?rideSign:1),-car.lane*3.8);
+      if(this.freeRoam&&rideSign<0) recovery.heading+=Math.PI;
+      rider.resetAt(recovery);
+      rider.tramGrindDistance=grindDistance;
+      rider.tell('Tram · back on the clear side');
+      rider.emitCue('bail');
+      return true;
+    }
+    if(this.warningCar&&!this.warningCar.bellSounded){
+      this.warningCar.bellSounded=true;
+      rider.emitCue('tram-bell');
+    }
+    return false;
   }
 }
 
@@ -176,7 +316,7 @@ function makeTramCar(cab){
   const mesh=new Mesh(), red='ca3b4e', body='eee5dd', glass='43596b', dark='504553';
   mesh.box(0,.37,0,2.38,.46,6.56,dark);
   mesh.box(0,1.66,0,2.4,2.32,6.48,body);
-  mesh.box(0,2.79,0,2.28,.25,6.40,'b5a9ae');
+  mesh.box(0,tramRoofHeight-.125,0,2.28,.25,6.40,'b5a9ae');
   for(const side of [-1,1]){
     mesh.box(side*1.21,.94,0,.048,.52,6.5,red);
     for(const z of [-2.25,0,2.25]) mesh.box(side*1.215,1.94,z,.05,.79,1.70,glass);
@@ -210,16 +350,16 @@ function makeTramCar(cab){
 
 let tramCarModels=null;
 function appendTramTraffic(mesh,traffic,eye){
-  const car=traffic?.car;
-  if(!car) return;
-  const center=tramPose(car.distance,car.lane*tramTrackCenter);
-  if(Math.hypot(center.x-eye[0],center.z-eye[2])>165) return;
-  tramCarModels??={cab:makeTramCar(true),middle:makeTramCar(false)};
-  for(const [i,d] of [-10.1,-3.37,3.37,10.1].entries()){
-    const point=tramPose(car.distance+d,car.lane*tramTrackCenter);
-    const heading=point.heading+(i===3?0:Math.PI), sin=Math.sin(heading), cos=Math.cos(heading);
-    const model=i===0||i===3?tramCarModels.cab:tramCarModels.middle;
-    mesh.addModel(model.data,(x,y,z)=>[point.x+x*cos-z*sin,y,point.z+x*sin+z*cos]);
+  for(const car of traffic?.cars??[]){
+    const center=tramPose(car.distance,car.lane*tramTrackCenter);
+    if(Math.hypot(center.x-eye[0],center.z-eye[2])>165) continue;
+    tramCarModels??={cab:makeTramCar(true),middle:makeTramCar(false)};
+    for(const [i,d] of tramPartOffsets.entries()){
+      const point=tramPartPose(car,d);
+      const heading=point.heading+(i===3?0:Math.PI), sin=Math.sin(heading), cos=Math.cos(heading);
+      const model=i===0||i===3?tramCarModels.cab:tramCarModels.middle;
+      mesh.addModel(model.data,(x,y,z)=>[point.x+x*cos-z*sin,y,point.z+x*sin+z*cos]);
+    }
   }
 }
 
@@ -233,6 +373,9 @@ function makeTramWorld(){
   const corridor=[along(tramStart,-17),...tramTrack,along(tramEnd,18)];
   const strip=(a,b,left,right,y,color)=>mesh.quad(offset(a,left,y),offset(b,left,y),
     offset(b,right,y),offset(a,right,y),color,0,true);
+  for(const [a,b] of [[along(tramStart,-25),corridor[0]],[corridor.at(-1),along(tramEnd,24)]]){
+    strip(a,b,-6,6,-.029,'5f6073');strip(a,b,-9.6,-6,-.025,'b2a1a1');strip(a,b,6,9.6,-.025,'b2a1a1');
+  }
   for(let i=1;i<corridor.length;i++){
     const a=corridor[i-1], b=corridor[i];
     strip(a,b,-6,6,-.029,'5f6073');
@@ -247,6 +390,19 @@ function makeTramWorld(){
     for(let k=1;k<points.length;k++) mesh.tube(points[k-1],points[k],.038,.038,'f1a794',5);
     return {...makeRail(points,'Tram 9 · '+(side<0?'Left track':'Right track')),tramSide:side};
   });
+  for(const lane of [-1,1]){
+    const side=lane*tramTrackCenter;
+    const points=tramTrack.map(point=>offset(point,side,tramWireHeight));
+    for(let i=1;i<points.length;i++){
+      mesh.tube(points[i-1],points[i],.048,.048,'96dfcd',5);
+    }
+    rails.push({...makeRail(points,'Tram 9 · Overhead wire'),tramSide:side,tramWire:true});
+  }
+  const launchRamps=[
+    [33,-1,2.95],[79,1,1.95],[248,1,2.95],[305,-1,1.95],[569,1,1.95],
+    [704,-1,2.95],[768,1,1.95],[837,-1,2.95],[892,1,1.95],[1002,-1,2.95]
+  ].map(([distance,lane,height])=>makeTramLaunchRamp(mesh,distance,lane,height));
+  const tramRampAt=(x,z)=>launchRamps.find(ramp=>ramp.progress(x,z)>=0);
   const sceneBox=(point,side,y,w,h,d,color)=>{
     const [x,,z]=offset(point,side,0);
     mesh.box(x,y,z,w,h,d,color,-point.heading);
@@ -270,8 +426,15 @@ function makeTramWorld(){
       const step=nextPole-distance, t=step/length;
       const point={x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t),heading,sideX:Math.cos(heading),sideZ:Math.sin(heading)};
       const pole=offset(point,-5.7,.02);
-      mesh.tube(pole,[pole[0],4.22,pole[2]],.075,.055,'574e61',5);
-      mesh.tube([pole[0],4.18,pole[2]],offset(point,1.6,4.18),.036,.025,'69576a',5);
+      const beamHeight=5.8;
+      mesh.tube(pole,[pole[0],beamHeight+.04,pole[2]],.075,.055,'574e61',5);
+      mesh.tube([pole[0],beamHeight,pole[2]],offset(point,2.22,beamHeight),.036,.025,'69576a',5);
+      for(const lane of [-1,1]){
+        const side=lane*tramTrackCenter;
+        const hanger=offset(point,side+lane*.68,tramWireHeight+.035);
+        mesh.tube(offset(point,side+lane*.68,beamHeight),hanger,.024,.024,'69576a',5);
+        mesh.tube(hanger,offset(point,side,tramWireHeight),.024,.024,'69576a',5);
+      }
       const bank=nextPole<290?'b79088':nextPole<735?'ad8d7f':'9e8e9f';
       for(const side of [-1,1]){
         const height=4+(Math.round(nextPole/24+side*2)%4)*1.62;
@@ -305,8 +468,14 @@ function makeTramWorld(){
     }
   }
   for(const side of sides) sceneBox(along(tramStart,-6.7),side,.012,.44,.024,.33,'ffcb84');
+  addTransitGate(mesh,transitGates.tramNorth);
+  addTransitGate(mesh,transitGates.tramSouth);
   const none=()=>false, empty=()=>[];
-  return {tram:true,mesh,shadows,lightPools,lamps,murals:[],rails,ramps:[],nearbySolids:empty,cameraSolids:empty,
-    surface:(x,z)=>x>=left&&x<=right&&z>=north&&z<=south?0:-8,district:()=>1,
+  return {tram:true,mesh,shadows,lightPools,lamps,murals:[],rails,ramps:[],launchRamps,tramRampAt,
+    nearbySolids:empty,cameraSolids:empty,surface(x,z){
+      if(x<left||x>right||z<north||z>south) return -8;
+      const ramp=tramRampAt(x,z);
+      return ramp?ramp.height*ramp.progress(x,z):0;
+    },district:()=>1,
     bowlAt:none,bowlSpot:none,pumpTrack:none,pier:none,bridge:none,harbor:none};
 }

@@ -3,6 +3,7 @@
 const promenadeEdge=-19.35;
 const duneEnd=-236;
 const shoreEnd=79;
+const coastSeaSouth=435;
 const sculptureTerrace=(x,z)=>x>=25.3&&x<=42.5&&z>=-44&&z<=-21;
 const muzeeForecourt=(x,z)=>x>=61.7&&x<=74&&z>=-44.6&&z<=-31.4;
 const shorePoints=[[-236,-54],[-209,-52],[-183,-50],[-151,-50],[-123,-45],[-102,-42],[-68,-41],[-40,-40],[-8,-43],[33,-47],[58,-49],[68,-46],[74,-36],[shoreEnd,-21]];
@@ -277,7 +278,7 @@ function makeWheelMotion(){
 }
 
 function appendSceneryMotion(mesh,world,camera,clock,quality){
-  if(world.arena||world.yantai||world.tram) return;
+  if(world.arena||world.yantai||world.tram||world.duindorp) return;
   const eye=camera.eye,toward=normalize(minus(camera.target,eye));
   const wheelDelta=[wheelSite.x-eye[0],wheelSite.y-eye[1],wheelSite.z-eye[2]],range=Math.hypot(...wheelDelta);
   if(range<258&&dot(toward,wheelDelta)>range*.28){
@@ -336,7 +337,7 @@ function makeRail(points,name){
 
 function makeWorld(){
   const mesh=new Mesh(), shadows=new Mesh(), solids=[], ramps=[], rails=[];
-  const bowls=[hartBowl,megaBowl];
+  const bowls=[hartBowl,megaBowl,treubBowl,delftBowl,wassBowl,wlBowl,hkBowl];
   const hartBowlTriangles=[];
   const flags=[], murals=[], lampSites=[];
   const castShadow=(x,z,w,d,height)=>{
@@ -403,14 +404,14 @@ function makeWorld(){
   for(let x=-437;x< -57;x+=4) for(let z=-325;z<235;z+=5){
     f(x+2,z+2.5,4,5,-1.63,'407b94',1);
   }
-  for(let x=-437;x< -57;x+=8) for(let z=235;z<435;z+=8){
+  for(let x=-437;x< -57;x+=8) for(let z=235;z<coastSeaSouth;z+=8){
     const end=Math.min(-57,x+8);
     f((x+end)/2,z+4,end-x,8,-1.63,'407b94',1);
   }
   const shorelineStrip=(a,c,left,right,y,color,water=0)=>{
     mesh.quad([left(a),y,a],[left(c),y,c],[right(c),y,c],[right(a),y,a],color,water);
   };
-  for(const [a,c] of [[-325,duneEnd],[shoreEnd,southBounds.north],[southBounds.south,435]]){
+  for(const [a,c] of [[-325,duneEnd],[shoreEnd,southBounds.north],[southBounds.south,coastSeaSouth]]){
     for(let z=a;z<c;z+=4) shorelineStrip(z,Math.min(c,z+4),()=>-57,()=>promenadeEdge,-1.63,'407b94',1);
   }
   for(let i=1;i<shorePoints.length;i++){
@@ -443,7 +444,11 @@ function makeWorld(){
     const y=19+random()*25;
     for(let j=0;j<4;j++) ball(x+j*5,y+Math.sin(j)*1.5,z,8+j,1.7+j*.24,3,i%2?'fca3a9':'f8afb0',8,3);
   }
-  for(let i=0;i<19;i++) ball(-14+i*6,-1,-253-random()*16,8,2+random()*3,12,'a89791',8,4);
+  for(let i=0;i<19;i++){
+    const x=-14+i*6,z=-253-random()*16,height=2+random()*3;
+    // The original distant dune backdrop must not sit inside the new rideable northern terrain.
+    if(x+8<northCoastLink.left) ball(x,-1,z,8,height,12,'a89791',8,4);
+  }
 
   function lamp(x,z){
     lampSites.push([x,z]);
@@ -823,7 +828,7 @@ function makeWorld(){
   for(let i=0;i<15;i++){
     const originalX=34+random()*30,z=151+i*5.25;
     const width=5+random()*4.6,height=1.9+random()*2.2;
-    const x=z<172?Math.min(originalX,45-width):originalX;
+    const x=Math.min(originalX,45-width);
     ball(x,-.75,z,width,height,6,'b2a478',9,5);
     if(i%3===0) tree(x+6,z+3.1);
   }
@@ -860,7 +865,10 @@ function makeWorld(){
   }
   for(let z=-232;z< -175;z+=6){
     const x=dunePathCenter(z);
-    if(Math.abs(z+204)>8) ball(x+20,-.9,z,7,2.1+random()*2.2,5.6,'b8a478',9,5);
+    if(Math.abs(z+204)>8){
+      const height=2.1+random()*2.2;
+      if(!northPathNear(northAccess,x+20,z,11)) ball(x+20,-.9,z,7,height,5.6,'b8a478',9,5);
+    }
     ball(x-19,-.9,z+1,6.1,1.3+random()*1.7,5.2,'c8ac85',9,5);
     for(const side of [-1,1]){
       const shore=x+side*(11.7+random()*2.1);
@@ -1241,6 +1249,49 @@ function makeWorld(){
     u([x,.17,z],[x,.7,z],1.22,.04,color,8);
     b(x,-1.32,z+.65,1.05,.13,1.8,i%2?'cf8096':'f4bd87');
   }
+  const duindorp=makeDuindorpWorld({linked:true});
+  const {x:duinX,z:duinZ}=duindorpLinkOffset;
+  const toCoast=(x,y,z)=>[x+duinX,y,z+duinZ];
+  // Fill the view below the harbour edge from the new southbound approach.
+  f(230,320,430,396,-1.73,'407b94',1);
+  mesh.addModel(duindorp.mesh.data,toCoast);
+  shadows.addModel(duindorp.shadows.data,toCoast);
+  for(const s of duindorp.cameraSolids()) solids.push({...s,x:s.x+duinX,z:s.z+duinZ});
+  for(const {segments,name} of duindorp.rails){
+    const points=[segments[0].from,...segments.map(segment=>segment.to)];
+    rails.push(makeRail(points.map(point=>toCoast(...point)),name));
+  }
+  addDuindorpLink(mesh);
+  const haagseLamps=[];
+  addHaagseLink(mesh,solids,rails,haagseLamps);
+  addCity(mesh,solids,rails,haagseLamps);
+  addCenter(mesh,solids,rails,haagseLamps);
+  addStation(mesh,solids,rails,haagseLamps);
+  addCoastSouth(mesh,solids,rails,haagseLamps);
+  addNeighbourhoods(mesh,solids,rails,haagseLamps);
+  addDowntown(mesh,solids,rails,haagseLamps);
+  addRoyalForest(mesh,solids,rails,haagseLamps);
+  addNorthDunes(mesh,solids,rails,haagseLamps);
+  addStationDistrict(mesh,solids,rails,haagseLamps);
+  addMarketDistrict(mesh,solids,rails,haagseLamps);
+  addIndustrialDistrict(mesh,solids,rails,haagseLamps);
+  addSouthsideDistrict(mesh,solids,rails,haagseLamps);
+  addWestsideDistrict(mesh,solids,rails,haagseLamps);
+  addEastsideDistrict(mesh,solids,rails,haagseLamps);
+  addSegbroekDistrict(mesh,solids,rails,haagseLamps);
+  addWateringDistrict(mesh,solids,rails,haagseLamps);
+  addLoosduinenDistrict(mesh,solids,rails,haagseLamps);
+  addUrbanDistrict(mesh,solids,rails,haagseLamps);
+  addRijswijkDistrict(mesh,solids,rails,haagseLamps);
+  addDelftDistrict(mesh,solids,rails,haagseLamps);
+  addLeidsDistrict(mesh,solids,rails,haagseLamps);
+  addWassenaarDistrict(mesh,solids,rails,haagseLamps);
+  addWestlandDistrict(mesh,solids,rails,haagseLamps);
+  addHoekDistrict(mesh,solids,rails,haagseLamps);
+  const duindorpAt=(_x,z)=>z>=duinZ-105;
+  const duindorpPlace=(x,z)=>duindorp.place(x-duinX,z-duinZ);
+  const linkedRamps=duindorp.ramps.map(ramp=>({...ramp,x:ramp.x+duinX,z:ramp.z+duinZ}));
+
   const pier=(x,z)=>x<=-19&&x>=-108&&Math.abs(z+99)<5.7;
   const boulevard=(x,z)=>x>=promenadeEdge&&x<=29&&z>=-173&&z<=82;
   const innerHarbor=(x,z)=>x>=20&&x<=58&&z>=78&&z<=harborYardEnd(x);
@@ -1253,7 +1304,7 @@ function makeWorld(){
   const overlook=(x,z)=>x>=132&&x<=171&&z>=29&&z<=77;
   const park=(x,z)=>overlook(x,z)||(x>=74&&x<=140&&z>=-35&&z<=67);
   const parkBridge=(x,z)=>x>=parkBridgeEnds[0]&&x<=parkBridgeEnds[1]&&Math.abs(z-parkBridgeZ)<=2.65;
-  const bridge=(x,z)=>parkBridge(x,z)||harborCrossing(x,z);
+  const bridge=(x,z)=>parkBridge(x,z)||harborCrossing(x,z)||duindorp.bridge(x-duinX,z-duinZ);
   const pond=(x,z)=>x>=94&&x<=122&&z>parkLake[0][0]&&z<parkLake.at(-1)[0]&&x>lakeEdge(z,-1)&&x<lakeEdge(z,1);
   const southBeach=(x,z)=>z>=southBounds.north&&z<=southBounds.south&&x>=southShore(z)&&x<=southBounds.right;
   const district=(x,z)=>roofGround(x,z)||harborRoofLink(x,z)?6:southBeach(x,z)||(z>=118&&harborCrossing(x,z))?5:megaPark(x,z)||megaLink(x,z)?4:
@@ -1262,6 +1313,33 @@ function makeWorld(){
   const bowlSpot=(x,z)=>bowls.some(b=>bowlDeck(b,x,z))||hartEntry(x,z)||hartSandAccess(x,z);
 
   function surface(x,z,bowlContact){
+    if(hkLandAt(x,z)) return hkSurface(x,z);
+    if(wlLandAt(x,z)) return wlSurface(x,z);
+    if(wassLandAt(x,z)) return wassSurface(x,z);
+    if(leidsLandAt(x,z)) return leidsSurface(x,z);
+    if(delftLandAt(x,z)) return delftSurface(x,z);
+    if(rijswijkLandAt(x,z)) return rijswijkSurface(x,z);
+    if(urbanAt(x,z)) return urbanSurface(x,z);
+    if(industrialLandAt(x,z)) return industrialSurface(x,z);
+    if(southsideLandAt(x,z)) return southsideSurface(x,z);
+    if(marketLandAt(x,z)) return marketSurface(x,z);
+    if(hsLandAt(x,z)) return hsSurface(x,z);
+    if(northLandAt(x,z)) return northSurface(x,z);
+    if(royalLandAt(x,z)) return royalSurface(x,z);
+    if(eastsideLandAt(x,z)) return eastsideSurface(x,z);
+    if(downtownLandAt(x,z)) return downtownSurface(x,z);
+    if(hoodLandAt(x,z)) return hoodSurface(x,z);
+    if(segbroekAt(x,z)) return segbroekSurface(x,z);
+    if(coastSouthLandAt(x,z)) return coastSouthSurface(x,z);
+    if(loosduinenAt(x,z)) return loosduinenSurface(x,z);
+    if(wateringLandAt(x,z)) return wateringSurface(x,z);
+    if(westsideLandAt(x,z)) return westsideSurface(x,z);
+    if(transitLandAt(x,z)) return 0;
+    if(centerLandAt(x,z)) return centerSurface(x,z);
+    if(cityLandAt(x,z)) return citySurface(x,z);
+    if(haagseLandAt(x,z)) return 0;
+    if(duindorpLinkAt(x,z)) return 0;
+    if(duindorpAt(x,z)) return duindorp.surface(x-duinX,z-duinZ);
     if(hartEntry(x,z)) return hartBowl.rim*clamp((-17.7-x)/4.3,0,1);
     if(hartSandAccess(x,z)) return lerp(-1.43,hartBowl.rim,(z-34.8)/7.4);
     for(const bowl of bowls){
@@ -1311,7 +1389,8 @@ function makeWorld(){
     }
     return solids;
   };
-  const lightPools=new Mesh(), lamps=[];
+  const lightPools=new Mesh(), lamps=duindorp.lamps.map(point=>toCoast(...point)).concat(haagseLamps);
+  lightPools.addModel(duindorp.lightPools.data,toCoast);
   for(const [x,z] of lampSites){
     for(const side of [-.38,.38]) lamps.push([x+side,3.87,z]);
     const ground=surface(x,z);
@@ -1325,6 +1404,7 @@ function makeWorld(){
     };
     addLightDisc(lightPools,[x,ground+.015,z],edge,'ffcc86',.79);
   }
-  return {mesh,shadows,murals,lightPools,lamps,motion:{flags,wheel:makeWheelMotion()},nearbySolids,cameraSolids,ramps,rails,pier,boulevard,harbor,innerHarbor,dunes,beachRamp,bridge,overlook,
-    bowlAt,bowlSpot,hartBowlTriangles,pumpTrack:(x,z)=>inPumpTrack(x,z)||(megaBanksAt(x,z)&&!!megaBankAt(x,z)),district,surface};
+  return {mesh,shadows,murals,lightPools,lamps,motion:{flags,wheel:makeWheelMotion()},nearbySolids,cameraSolids,ramps:[...ramps,...linkedRamps,cityKicker,centerKicker,...coastSouthRamps,hoodKicker,downtownKicker,royalKicker,northKicker,hsKicker,...marketRamps,...industrialRamps,...southsideRamps,...westsideRamps,...eastsideRamps,...segbroekRamps,...wateringRamps,...loosduinenRamps,...urbanRamps,...rijswijkRamps,...delftRamps,...leidsRamps,...wassRamps,...wlRamps,...hkRamps],rails,
+    pier,boulevard,harbor,innerHarbor,dunes,beachRamp,bridge,overlook,duindorpAt,duindorpPlace,hoekAt:hkLandAt,westlandAt:wlLandAt,wassAt:wassLandAt,leidsAt:leidsLandAt,delftAt:delftLandAt,rijswijkAt:rijswijkLandAt,urbanAt,loosduinenAt,wateringAt:wateringLandAt,segbroekAt,eastsideAt:(x,z)=>eastsideLandAt(x,z)&&!royalLandAt(x,z)&&!industrialLandAt(x,z),ceilingAt:eastsideCeilingAt,westsideAt:(x,z)=>westsideLandAt(x,z)&&!coastSouthLandAt(x,z)&&!southsideLandAt(x,z)&&!marketLandAt(x,z),southsideAt:(x,z)=>southsideLandAt(x,z)&&!industrialLandAt(x,z)&&!marketLandAt(x,z),industrialAt:industrialLandAt,marketAt:(x,z)=>marketLandAt(x,z)&&!hsLandAt(x,z),hsAt:hsLandAt,northDuneAt:northLandAt,royalAt:(x,z)=>royalLandAt(x,z)&&!downtownLandAt(x,z),downtownAt:(x,z)=>Boolean(downtownPlace(x,z)),hoodAt:(x,z)=>hoodLandAt(x,z)||(x>=570&&x<=598.5&&z>=425&&z<=453)||(x>=825&&x<=845&&z>=330&&z<=365),southAt:(x,z)=>coastSouthLandAt(x,z)||(z>=480&&z<510&&x>=35&&x<=150),centerAt:(x,z)=>stationLandAt(x,z)||centerLandAt(x,z)||(x>=600&&x<=655&&z>=90&&z<=200&&centerRoadAt(x,z,10)),haagseLinkAt:(x,z)=>haagseLandAt(x,z)||cityLandAt(x,z)||centerLandAt(x,z)||stationLandAt(x,z)||hoodLandAt(x,z)||downtownLandAt(x,z)||royalLandAt(x,z)||northLandAt(x,z)||hsLandAt(x,z)||marketLandAt(x,z)||industrialLandAt(x,z)||southsideLandAt(x,z)||westsideLandAt(x,z)||eastsideLandAt(x,z)||segbroekAt(x,z)||wateringLandAt(x,z)||loosduinenAt(x,z)||urbanAt(x,z)||rijswijkLandAt(x,z)||delftLandAt(x,z)||leidsLandAt(x,z)||wassLandAt(x,z)||wlLandAt(x,z)||hkLandAt(x,z),bowlAt,bowlSpot,hartBowlTriangles,
+    pumpTrack:(x,z)=>hkPumpAt(x,z)||wlPumpAt(x,z)||wassPumpAt(x,z)||leidsPumpAt(x,z)||delftInside(delftHalfpipe,x,z)||Boolean(rijswijkPumpAt(x,z))||cromvlietPumpAt(x,z)||urbanInside(cromvlietHalfpipe,x,z)||urbanInside(cromvlietQuarter,x,z)||loosduinenInside(bokkeHalfpipe,x,z)||loosduinenInside(bokkeQuarter,x,z)||wateringPumpAt(x,z)||wateringInside(gaardeHalfpipe,x,z)||wateringInside(gaardeQuarter,x,z)||segbroekInside(pexHalfpipe,x,z)||segbroekInside(pexQuarter,x,z)||eastsideTunnelAt(x,z)||eastsideViaductHeight(x,z)>0||westsideHillAt(x,z)||southsidePumpAt(x,z)||southsideInside(southsideHalfpipe,x,z)||southsideInside(southsideQuarter,x,z)||inPumpTrack(x,z)||(megaBanksAt(x,z)&&!!megaBankAt(x,z)),district,surface};
 }

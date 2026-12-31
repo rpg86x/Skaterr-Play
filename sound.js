@@ -182,7 +182,9 @@ class SkateSound {
     const plankBeat=wood ? .79+.21*Math.cos((x+z*.17)*Math.PI) : 1;
     const rollingGain=sand ? .15 : .135;
     const textureGain=sand ? .08 : wood ? .094 : .09;
-    const shoreDistance=Math.max(0,x-(z>=southBounds.north?southShore(z):shoreX(z)));
+    const beachEdge=world.duindorp?duindorpShoreX(z):world.duindorpAt?.(x,z)?
+      duindorpLinkOffset.x+duindorpShoreX(z-duindorpLinkOffset.z):z>=southBounds.north?southShore(z):shoreX(z);
+    const shoreDistance=Math.max(0,x-beachEdge);
     const surfLevel=world.yantai ? .014 : world.arena ? .026 :
       world.harbor(x,z)||pier ? .075 : clamp(1.0-shoreDistance/82,0,1)*.052;
     this.wheels.filter.frequency.setTargetAtTime((sand?620:wood?540:840)+moving*370,now,.079);

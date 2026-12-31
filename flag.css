@@ -1,0 +1,182 @@
+#launch-actions #flag-open{color:#ffaf83}
+#flag-lobby header .battle-switch{
+  display:flex;margin:0;padding:3px;gap:3px;background:#090e22;
+  border:1px solid #536382;border-radius:6px;white-space:nowrap
+}
+.battle-switch button{
+  border:0;border-radius:4px;padding:.65em .8em;letter-spacing:-.02em;color:#e0e6f4;
+  background:none;font-size:clamp(12px,1.58vh,16px);font-weight:850
+}
+.battle-switch button:hover{background:#374261}
+.battle-switch button[aria-pressed=true]{color:#111831;background:#79f1dc}
+.battle-switch button:focus-visible{outline-offset:0}
+#flag-lobby #battle-ai{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#flag-lobby #battle-ai label{gap:8px;color:#ffb397;letter-spacing:.05em}
+#battle-opponent{width:auto;margin:0;background:#2c243e;border:1px solid #c17a71;color:#fff4e1;font-weight:800}
+#battle-record{font-size:clamp(11px,1.7vh,16px);color:#e0e6f4;font-weight:700}
+#battle-pad{font-size:11px;color:#d7e5fc;white-space:nowrap;font-weight:650}
+#flag-lobby footer:has(#battle-pad:not([hidden])){gap:8px}
+#duel-hud[data-solo]::before,#duel-hud[data-solo] .flag-target[data-team="1"],
+#duel-hud[data-solo] .snow-pane[data-team="1"]{display:none}
+#duel-hud[data-solo] .flag-target[data-team="0"]{left:50%}
+#duel-hud[data-solo] .snow-pane[data-team="0"]{inset:0}
+#duel-hud[data-solo] #duel-map{left:18px;transform:none;width:clamp(82px,13vh,152px)}
+.touch-layout #duel-hud[data-solo] #duel-map{bottom:134px;left:15px;width:78px}
+.touch-layout #duel-hud[data-solo] #duel-pause{top:110px;right:14px;bottom:auto}
+.touch-layout #duel-hud[data-solo] [data-ride="kickflip"]{min-width:60px}
+@media(max-width:980px),(max-height:650px){
+  #flag-lobby header:has(.battle-switch){gap:10px}
+  #flag-lobby #flag-heading{font-size:clamp(21px,3vw,34px)}
+  #flag-lobby #arena-goal{font-size:13px}
+  #flag-lobby #battle-ai{gap:6px}
+  #battle-opponent{padding:5px}
+  .touch-layout #duel-hud[data-solo] #duel-map{width:63px;bottom:115px}
+  .touch-layout #duel-hud[data-solo] .flag-target{bottom:119px}
+  .touch-layout #duel-hud[data-solo] #duel-pause{top:86px}
+}
+@media(max-width:745px){
+  #flag-lobby #arena-goal{display:none}
+  #flag-lobby #battle-pad{display:none}
+  #flag-lobby header .battle-switch{padding:2px;gap:0}
+  .battle-switch button{font-size:11px;padding:.6em}
+  #duel-hud[data-solo] #duel-map{width:58px}
+}
+@media(max-width:520px){
+  #flag-lobby header:has(.battle-switch){flex-wrap:wrap;gap:5px}
+  #flag-lobby header .battle-switch{order:3;width:100%}
+  .battle-switch button{flex:1}
+  #flag-lobby #battle-ai label{align-items:flex-start;flex-direction:column}
+  #duel-hud[data-solo] .duel-player small{letter-spacing:0;font-size:8px}
+  #duel-hud[data-solo] #duel-clock{top:89px}
+  .touch-layout #duel-hud[data-solo] .flag-target{bottom:176px}
+}
+#overlay[data-flag-finish]:not([data-setup]){
+  padding-block:2vh;justify-items:center;
+  background:linear-gradient(180deg,#0b0e2840,#0d112ad6 59%),url("art/flag-versus.png") center top/auto 55vh no-repeat #0d112a
+}
+#overlay[data-flag-finish]:not([data-setup]) :is(#heading,.subtitle,#menu-note,.pad,#play small,#launch-actions kbd){display:none}
+#overlay[data-flag-finish]:not([data-setup]) .panel{
+  width:min(580px,88vw);margin-top:24vh;text-align:center;padding:clamp(15px,3vh,30px);
+  background:#10162efa;border:1px solid #5b6276;box-shadow:0 12px 42px #050921ab
+}
+#overlay[data-flag-finish]:not([data-setup]) #duel-result{
+  margin:0 0 2.5vh;padding:0;gap:6px 12px;grid-template-columns:1fr 1fr;border:0;background:transparent
+}
+#overlay[data-flag-finish] #duel-result::before{
+  content:attr(data-summary);grid-column:1/-1;color:#ffe9cf;text-transform:uppercase;
+  font-size:12px;letter-spacing:.18em;font-weight:800
+}
+#overlay[data-flag-finish] #duel-outcome{
+  grid-column:1/-1;line-height:1.04;font-style:italic;letter-spacing:-.04em;font-size:clamp(26px,5vh,48px);
+  text-transform:uppercase;color:var(--winner);white-space:pre-wrap
+}
+#overlay[data-flag-finish] #duel-result span{font-weight:700;font-size:clamp(11px,1.7vh,15px);padding-block:5px}
+#overlay[data-flag-finish] #duel-time-award{color:#4ff5df}
+#overlay[data-flag-finish] #duel-point-award{color:#ff9677}
+#overlay[data-flag-finish] #launch-actions{grid-template-columns:1fr 1fr}
+#overlay[data-flag-finish] #launch-actions button{font-size:clamp(12px,1.7vh,17px)}
+#overlay[data-flag-finish]:not([data-setup]) #play{padding-block:.32em}
+#overlay[data-flag-finish] #leave-level{border-color:#546087;background:#1f2947}
+@media(max-height:550px){
+  #overlay[data-flag-finish]:not([data-setup]) .panel{margin-top:18vh}
+  #overlay[data-flag-finish] #launch-actions button{padding-block:6px}
+}
+@media(max-width:540px){
+  #overlay[data-flag-finish] #launch-actions button{padding-inline:6px;gap:4px}
+  #overlay[data-flag-finish] #launch-actions svg{display:none}
+  #overlay[data-flag-finish]:not([data-setup]) #duel-result{grid-template-columns:1fr;gap:2px}
+}
+#flag-lobby{
+  --edge:clamp(16px,2.4vw,32px);--gap:clamp(10px,2vh,20px);
+  background:#10162e;border:1px solid #536382;color:#fff4df;box-shadow:0 24px 80px #050921ab;
+  width:min(940px,94vw,125vh);max-height:96vh;max-width:96vw;padding:0;
+}
+#flag-lobby::backdrop{background:#070b24cf;backdrop-filter:blur(7px)}
+#flag-lobby header,#flag-lobby footer{display:flex;align-items:center;gap:var(--edge);padding:var(--gap) var(--edge)}
+#flag-lobby header>div{margin-right:auto}
+#flag-lobby header small,#flag-lobby label,#flag-lobby h3 small{
+  color:#90f3dc;font-weight:800;font-size:clamp(10px,1.35vh,13px);letter-spacing:.13em;text-transform:uppercase
+}
+#flag-heading,#flag-lobby h3,#flag-start,.flag-cover b{
+  text-transform:uppercase;font-weight:1000;font-style:italic;letter-spacing:-.05em;line-height:1.04;margin:0
+}
+#flag-heading{font-size:clamp(26px,min(4.6vw,5.4vh),50px)}
+#flag-lobby header strong{font-style:italic;font-size:clamp(13px,1.7vw,21px);white-space:nowrap;text-transform:uppercase}
+#flag-lobby header i{padding-inline:4px;color:#ff9367}
+#flag-close{border:1px solid #7e839d;background:transparent;color:inherit;width:34px;height:34px;font-size:23px;line-height:1}
+.flag-cover{height:clamp(110px,min(31vw,32vh),305px);display:grid;place-items:center;background:center / cover url("art/flag-versus.png")}
+.flag-cover b{
+  font-size:clamp(48px,min(10vw,11vh),112px);letter-spacing:-.13em;color:#fffae5;
+  transform:skew(-7deg) rotate(-8deg) translateX(-6%);text-shadow:0 .06em #ff6938,.055em .12em #141734;
+  -webkit-text-stroke:.09em #13182e;paint-order:stroke fill
+}
+:is(.flag-teams,#duel-hud[data-battle]) :is([data-team="0"],[data-duel-player="0"]){--team:#4ff5df}
+:is(.flag-teams,#duel-hud[data-battle]) :is([data-team="1"],[data-duel-player="1"]){--team:#ff8766}
+.flag-teams{display:grid;grid-template-columns:1fr 1fr}
+.flag-teams section{
+  padding:var(--gap) var(--edge);border-top:4px solid var(--team);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--team) 12%,transparent),transparent)
+}
+.flag-teams section+section{border-left:1px solid #454c63}
+#flag-lobby h3{display:flex;align-items:center;justify-content:space-between;font-size:clamp(19px,3.2vh,29px);color:var(--team)}
+#flag-lobby h3 small{color:#ced9ed;font-style:normal}
+.flag-teams section>div{display:grid;grid-template-columns:auto auto;gap:7px 4px;margin-top:var(--gap)}
+.flag-teams span{display:flex;align-items:center;gap:7px;font-size:clamp(12px,1.65vh,16px);font-weight:550}
+.flag-teams kbd{
+  display:inline-grid;place-items:center;border:1px solid #71809c;border-bottom-width:2px;
+  min-width:3.3em;padding:2px 4px;border-radius:4px;font:800 .91em system-ui;color:var(--team);background:#121730
+}
+#flag-lobby p{border-block:1px solid #354160;margin:0;padding:var(--gap) var(--edge);color:#e0e7f6;line-height:1.5;font-size:clamp(13px,1.8vh,17px)}
+#flag-lobby p b{color:#ffb587}
+#flag-lobby footer{justify-content:space-between}
+#flag-lobby label{display:flex;align-items:center;gap:14px;color:#c5d0e7}
+#flag-board{background:#1b2445;color:#fff6e6;width:auto;margin:0;border-color:#536682;font-weight:700;letter-spacing:0}
+#flag-start{
+  background:#ff9657;color:#11152d;border:0;padding:.65em 1.1em;font-size:clamp(17px,2.5vh,24px);
+  transform:skew(-7deg);min-width:36%
+}
+#flag-start span{margin-left:1em}
+#flag-start:is(:hover,:focus-visible){background:#ffc078}
+#flag-close:hover{background:#3a435e}
+.flag-target{display:none}
+#duel-hud[data-battle]{--bg:#0d142cf2}
+#duel-hud[data-battle]::before{width:3px;background:#0d142ce8}
+#duel-hud[data-battle] :is(.duel-player,#duel-clock){background:var(--bg);border:0;border-top:4px solid var(--team,#fff1ce);padding:10px 15px}
+#duel-hud[data-battle] .duel-player{grid-template-columns:auto 1fr;gap:3px 12px;align-items:center}
+#duel-hud[data-battle] .duel-player small{color:var(--team);grid-column:1/-1}
+#duel-hud[data-battle] .duel-player small:empty{display:none}
+#duel-hud[data-battle] .duel-player strong{font-style:italic;color:white}
+#duel-hud[data-battle] .duel-player span{font-weight:650}
+#duel-hud[data-battle] #duel-map{width:clamp(76px,10.7vh,125px);height:auto;aspect-ratio:1/1.57;border:1px solid #fff9db99;border-radius:7px}
+#duel-hud[data-battle] .flag-target{
+  position:absolute;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 12px;
+  left:25%;bottom:4.5%;transform:translateX(-50%);background:var(--bg);color:#fff3dd;
+  padding:.65em 1em;border-radius:6px;border-bottom:3px solid var(--team);text-align:left;
+  font-size:clamp(14px,1.2vw,24px);font-weight:800;white-space:nowrap
+}
+#duel-hud[data-battle] .flag-target[data-team="1"]{left:75%}
+.flag-target b{background:var(--team);width:1.26em;height:1.26em;grid-row:1/3;clip-path:polygon(50% 0,95% 100%,50% 75%,5% 100%)}
+.flag-target small{color:var(--team);font-weight:700;grid-column:2}
+.flag-target small:empty{display:none}
+@media(max-height:650px),(max-width:850px){
+  #flag-lobby{width:min(96vw,800px);--gap:9px;--edge:17px}
+  .flag-cover{height:min(26vh,29vw)}
+  .flag-teams section>div{gap:4px}
+  #flag-lobby header small,#flag-lobby h3 small,#flag-lobby label{font-size:9px}
+  #flag-lobby p{font-size:12px;line-height:1.35}
+  #duel-hud[data-battle] .flag-target{font-size:12px;gap:0 7px;padding:7px 10px}
+  #duel-hud[data-battle] :is(.duel-player,#duel-clock){padding:6px 9px}
+  #duel-hud[data-battle] #duel-map{width:66px}
+  #duel-hud[data-battle] #duel-pause{bottom:8px;right:8px;padding:6px 9px}
+}
+@media(max-width:640px){
+  #flag-lobby{--edge:9px}
+  #flag-lobby header strong,#flag-lobby h3 small{display:none}
+  .flag-teams section>div{grid-template-columns:1fr}
+  #flag-lobby label{display:block}
+  #flag-board{width:100%;margin-top:3px}
+  #flag-start span{display:none}
+  #duel-hud[data-battle] #duel-map{bottom:18%}
+  #duel-hud[data-battle] .flag-target{font-size:10px;max-width:48%;white-space:normal;bottom:2%}
+  #duel-hud[data-battle] #duel-pause{bottom:21%}
+}

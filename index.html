@@ -1,18 +1,69 @@
 <!doctype html>
-<html lang="en" data-version="9.4">
+<html lang="en" data-version="13.7">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SKATERR • Scheveningen</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="flag.css">
+<link rel="stylesheet" href="snow.css">
+<link rel="stylesheet" href="weather.css">
+<link rel="stylesheet" href="cheats.css">
 <script defer src="graphics.js"></script>
 <script defer src="park-rails.js"></script>
 <script defer src="world.js"></script>
 <script defer src="tram.js"></script>
 <script defer src="yantai.js"></script>
+<script defer src="duindorp.js"></script>
+<script defer src="canal-loop.js"></script>
+<script defer src="statenkwartier.js"></script>
+<script defer src="world-forum.js"></script>
+<script defer src="haagse-route.js"></script>
+<script defer src="city-route.js"></script>
+<script defer src="center-route.js"></script>
+<script defer src="transit.js"></script>
+<script defer src="kijkduin-route.js"></script>
+<script defer src="neighbourhood-route.js"></script>
+<script defer src="downtown-route.js"></script>
+<script defer src="royal-route.js"></script>
+<script defer src="north-dune-route.js"></script>
+<script defer src="station-district-route.js"></script>
+<script defer src="market-district-route.js"></script>
+<script defer src="industrial-route.js"></script>
+<script defer src="southside-route.js"></script>
+<script defer src="westside-route.js"></script>
+<script defer src="eastside-route.js"></script>
+<script defer src="segbroek-route.js"></script>
+<script defer src="wateringse-route.js"></script>
+<script defer src="loosduinen-route.js"></script>
+<script defer src="urban-route.js"></script>
+<script defer src="rijswijk-route.js"></script>
+<script defer src="delft-route.js"></script>
+<script defer src="leids-route.js"></script>
+<script defer src="wassenaar-route.js"></script>
+<script defer src="westland-route.js"></script>
+<script defer src="hoek-route.js"></script>
 <script defer src="skate.js"></script>
+<script defer src="agent-t-mesh.js"></script>
+<script defer src="agent-t.js"></script>
+<script defer src="riders.js"></script>
+<script defer src="flag-park.js"></script>
+<script defer src="flag-match.js"></script>
+<script defer src="flag-view.js"></script>
+<script defer src="snow-park.js"></script>
+<script defer src="snow-match.js"></script>
+<script defer src="snow-view.js"></script>
+<script defer src="flag-bot.js"></script>
+<script defer src="snow-bot.js"></script>
 <script defer src="audio/playlist.js"></script>
 <script defer src="sound.js"></script>
+<script defer src="ghost.js"></script>
+<script defer src="race-hub.js"></script>
+<script defer src="atlas.js"></script>
+<script defer src="weather-effects.js"></script>
+<script defer src="weather.js"></script>
+<script defer src="cheats.js"></script>
 <script defer src="game.js"></script>
 </head>
 <body>
@@ -21,15 +72,18 @@
   <div id="hud" hidden>
     <div class="brand">SKATERR<span id="riding-version"></span><small id="district">BOULEVARD</small><small id="cheat-status" hidden>CHEATS ACTIVE</small></div>
     <div class="score"><small id="score-label">SESSION SCORE</small><strong id="score">0</strong><small id="score-record"><span id="best-label">BEST</span> <span id="best">0</span></small></div>
-    <div id="run-clock" hidden><small id="run-name"></small><strong id="run-seconds">45</strong></div>
+    <div id="run-clock" hidden><small id="run-name"></small><strong id="run-seconds">45</strong><small id="run-links" hidden></small>
+      <div id="ghost-split" hidden><span id="ghost-label"></span><strong id="ghost-gap"></strong></div>
+    </div>
     <div id="lesson-hud" hidden><small id="lesson-step"></small><strong id="lesson-prompt"></strong></div>
     <div id="call-hud" hidden aria-live="polite"><strong id="call-trick"></strong><small id="call-input"></small></div>
     <output id="performance" hidden aria-label="Rendering performance"></output>
+    <output id="ghost-ready" hidden></output>
     <div id="combo" aria-live="polite"></div>
-    <div class="speed"><strong id="speed">0</strong> KM/H <small id="stance">SKATEBOARD</small></div>
+    <div class="speed"><strong id="speed">0</strong> KM/H <small id="stance">SKATEBOARD</small><small id="ride-wind" hidden></small></div>
     <output id="track-now" hidden aria-live="polite"></output>
     <div class="hint" id="hint"></div>
-    <canvas id="route-map" width="216" height="216" role="img" aria-label="Route map with six skating districts and your rider position"></canvas>
+    <canvas id="route-map" width="216" height="216" role="button" aria-label="Open world map" tabindex="0" title="World map (F)"></canvas>
     <button id="pause" class="pause" aria-label="Pause game">Ⅱ</button>
     <div id="toast" aria-live="polite"></div>
     <div id="touch-controls" hidden>
@@ -40,8 +94,8 @@
         <button data-ride="reset">Reset</button>
       </div>
       <div class="touch-tricks">
-        <button data-ride="kickflip">Flip</button>
-        <button data-ride="shuv">Shuv</button>
+        <button data-ride="kickflip"><span>Flip</span><span class="rail-turn" role="img" aria-label="Turn left 90 degrees">↶</span></button>
+        <button data-ride="shuv"><span>Shuv</span><span class="rail-turn" role="img" aria-label="Turn right 90 degrees">↷</span></button>
         <button data-ride="grind">Grind</button>
         <button data-ride="push">Push</button>
         <button data-ride="jump">Ollie</button>
@@ -62,15 +116,21 @@
       <small id="duel-combo-1"></small>
     </div>
     <div id="duel-clock"><small id="duel-phase">TO CARLTON BEACH</small><strong id="duel-seconds">3</strong></div>
-    <canvas id="duel-map" width="216" height="216" role="img" aria-label="Course to Carlton Beach and both rider positions"></canvas>
+    <div class="flag-target" data-team="0"><b></b><span></span><small></small></div>
+    <div class="flag-target" data-team="1"><b></b><span></span><small></small></div>
+    <div class="snow-pane" data-team="0" aria-hidden="true"><div class="snow-reticle"></div><div class="snow-hit"></div><strong class="snow-warning"></strong></div>
+    <div class="snow-pane" data-team="1" aria-hidden="true"><div class="snow-reticle"></div><div class="snow-hit"></div><strong class="snow-warning"></strong></div>
+    <canvas id="duel-map" width="216" height="216" role="img" aria-label="Race course and both rider positions"></canvas>
     <button id="duel-pause" class="pause" aria-label="Pause race">Ⅱ</button>
   </div>
-  <section id="overlay" aria-labelledby="heading">
+  <section id="overlay" aria-labelledby="heading" data-title>
     <div class="panel">
       <div class="edition">RHINO ENTERPRISES <b> / </b> <span id="level-badge">LEVEL 1</span></div>
       <h1 id="heading">SKATERR<span id="menu-version"></span></h1>
       <p class="subtitle">SCHEVENINGEN EDITION</p>
+      <button id="setup-back" type="button">‹ &nbsp; Back to menu</button>
       <p id="menu-note">Ride the boulevard, catch air in the plaza, and roll out over the North Sea.</p>
+      <output id="ghost-result" hidden></output>
       <div id="duel-result" hidden>
         <strong id="duel-outcome"></strong>
         <span id="duel-time-award"></span>
@@ -84,23 +144,32 @@
           <label>CONTROLS<select id="input-mode"><option value="auto">Auto</option><option value="keyboard">Keyboard</option><option value="controller">Controller</option><option value="touch">Touch</option></select></label>
           <button type="button" id="keyboard-info" aria-label="Show or hide keyboard controls" aria-controls="keyboard-help" aria-expanded="false" hidden>i</button>
         </div>
-        <label>RIDE<select id="ride-mode"><option value="free">Level 1 · Scheveningen (Free roam)</option><option value="pump-arena">Level 2 · North Sea Pumptrack</option><option value="yantai">Level 3 · Yantai Phoenix Lake</option><option value="tram9">Tram 9 · Zwarte Pad to Centraal</option></select></label>
+        <label>RIDE<select id="ride-mode"><option value="free">Level 1 · Scheveningen (Free roam)</option><option value="pump-arena">Level 2 · North Sea Pumptrack</option><option value="yantai">Level 3 · Yantai Phoenix Lake</option><option value="duindorp">Level 4 · Duindorp (Free roam)</option><option value="tramFree">Tram 9 · Free ride (Connected world)</option><option value="tram9">Tram 9 · Zwarte Pad to Centraal</option><option value="tramCombo">Tram 9 · Combo Challenge</option></select></label>
         <label id="spot-control">START SPOT<select id="start-spot"></select></label>
         <label id="yantai-spot-control" hidden>YANTAI START SPOT<select id="yantai-start-spot"></select></label>
+        <label id="duindorp-spot-control" hidden>DUINDORP START SPOT<select id="duindorp-start-spot"></select></label>
         <output id="course-best" hidden><small id="course-best-label">COURSE BEST</small><strong id="course-best-value">0</strong></output>
+        <label id="ghost-control" hidden>GHOST RACING<select id="ghost-mode"><option value="on">On</option><option value="off">Off</option></select></label>
       </div>
       <section id="keyboard-help" aria-labelledby="keyboard-help-title" hidden>
         <h2 id="keyboard-help-title">Keyboard controls</h2>
         <dl>
           <dt>Push / brake</dt><dd><kbd>↑</kbd> / <kbd>↓</kbd></dd>
           <dt>Steer</dt><dd><kbd>←</kbd> / <kbd>→</kbd></dd>
-          <dt>Ollie / high ollie</dt><dd><kbd>W</kbd> / <kbd>W</kbd> ×2</dd>
+          <dt>Ollie / double ollie</dt><dd><kbd>Space</kbd> or <kbd>W</kbd> · press again any time before landing</dd>
+          <dt>Cheats in Free Ride</dt><dd><kbd>F2</kbd> to open or close</dd>
           <dt>Kickflip / shuv-it</dt><dd><kbd>A</kbd> / <kbd>D</kbd> in the air</dd>
           <dt>Grind</dt><dd>Tap or hold <kbd>S</kbd> near a rail</dd>
+          <dt>Turn on rail</dt><dd>Tap <kbd>A</kbd> / <kbd>D</kbd> for 90° left / right</dd>
+          <dt>Drop from wire</dt><dd>Tap <kbd>↓</kbd> and hold <kbd>S</kbd> to catch the rail below</dd>
+          <dt>Ride the tram roof</dt><dd><kbd>Space</kbd> at Tram below · <kbd>Space</kbd> again and hold <kbd>S</kbd> to exit</dd>
+          <dt>Roof back to wire</dt><dd>Tap <kbd>Space</kbd> twice and hold <kbd>S</kbd></dd>
+          <dt>Jump between trams</dt><dd>At Jump now, steer toward the passing roof and tap <kbd>Space</kbd></dd>
           <dt>Manual / nose manual</dt><dd>Hold <kbd>M</kbd> / <kbd>N</kbd></dd>
           <dt>Heelflip / 360 shuv</dt><dd><kbd>U</kbd> / <kbd>I</kbd> in the air</dd>
           <dt>Indy grab</dt><dd>Hold <kbd>G</kbd> in the air</dd>
           <dt>Look around</dt><dd><kbd>Q</kbd> / <kbd>E</kbd></dd>
+          <dt>Map / Ghost racing</dt><dd><kbd>F</kbd> / <kbd>G</kbd> in the menu</dd>
           <dt>Respawn / pause</dt><dd><kbd>R</kbd> / <kbd>Esc</kbd></dd>
         </dl>
       </section>
@@ -117,6 +186,16 @@
         </div>
       </div>
       <button id="play" class="primary">Start riding <span>↗</span></button>
+      <nav id="launch-actions" aria-label="Ride menu">
+        <button id="rider-open" aria-keyshortcuts="P" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 22v-2a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v2M7 6a5 5 0 0 0 10 0M6 6a6 5 0 0 1 12 0H4"/></svg>Choose rider <span id="rider-name">SkaterR</span><kbd>P</kbd></button>
+        <button id="map-open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5 9 2l6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>World map<kbd>F</kbd></button>
+        <button id="race-open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10a8 8 0 1 1 16 0v11l-4-3-4 3-4-3zM9 9v3m6-3v3"/></svg>Ghost racing<kbd>G</kbd></button>
+        <button id="flag-open" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V4c6-5 10 5 17 0v11c-7 5-11-5-17 0"/></svg>Capture the flag<kbd>T</kbd></button>
+        <button id="snow-open" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M2.5 6.5l19 11m-19 0 19-11M8.5 3 12 6l3.5-3m-7 18 3.5-3 3.5 3M2 11l4.8-2L6 4m12 16-.8-5 4.8-2M6 20l.8-5L2 13m20-2-4.8-2 .8-5"/></svg>Snowball battle<kbd>B</kbd></button>
+        <button id="weather-open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16C0 16 1 7 6 7a6 6 0 0 1 12 1c6 0 5 8 0 8h-2M13 8l-5 7h5l-3 7 8-10h-6"/></svg>Weather Gods<kbd>M</kbd></button>
+        <button id="cheats-open" type="button" aria-keyshortcuts="F2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16 13 3h7l-6 7h7L10 22H4l6-6z"/></svg><span>Cheats</span><kbd>F2</kbd></button>
+        <button id="setup-open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h6m4 0h10M2 17h10m4 0h6M8 4h4v6H8zM12 14h4v6h-4z"/></svg>Modes &amp; settings<kbd>V</kbd></button>
+      </nav>
       <button id="leave-level" class="window-option" hidden>Exit Level 2</button>
       <div id="pad" class="pad">Arrow keys to ride · W A S D for tricks</div>
       <small id="tram-credit" hidden>Route data © OpenStreetMap contributors</small>
@@ -134,7 +213,7 @@
           <label>STICK LAYOUT<select id="stick-layout"><option value="standard">Left stick steers</option><option value="southpaw">Right stick steers</option></select></label>
           <label>CAMERA FOLLOW<select id="camera-follow"><option value="chase">Chase</option><option value="steady">Steady</option></select></label>
           <label>CAMERA Y<select id="camera-y"><option value="normal">Normal</option><option value="inverted">Inverted</option></select></label>
-          <label>LIGHTING<select id="scene-light"><option value="sunset">Sunset</option><option value="afternoon">Afternoon</option><option value="twilight">Blue hour</option></select></label>
+          <label>LIGHTING<select id="scene-light"><option value="sunset">Sunset</option><option value="afternoon">Afternoon</option><option value="twilight">Blue hour</option><option value="morning">Morning</option><option value="night">Night</option></select></label>
           <label id="vibration-control" hidden>XBOX VIBRATION<select id="vibration"><option value="on">On</option><option value="off">Off</option></select></label>
         </div>
       </details>
@@ -153,12 +232,19 @@
       <details id="controls"><summary>Controls</summary>
         <dl><dt>Push / brake</dt><dd>↑ / ↓ · RT / LT</dd>
           <dt>Steer</dt><dd>← / → · Left stick</dd>
-          <dt>Ollie / high ollie</dt><dd>W / W ×2 · A / A ×2</dd>
+          <dt>Ollie / double ollie</dt><dd>Space or W · A · press again any time before landing</dd>
+          <dt>Cheats in Free Ride</dt><dd>F2</dd>
           <dt>Kickflip / shuv-it</dt><dd>A / D · X / B</dd>
           <dt>Grind / slide</dt><dd>Tap S · Hold Y</dd>
+          <dt>Turn on rail</dt><dd>A / D · X / B · 90° per tap</dd>
+          <dt>Drop from wire</dt><dd>↓ + hold S · LT + hold Y</dd>
+          <dt>Board and exit a tram roof</dt><dd>Space · A · Ollie</dd>
+          <dt>Roof back to wire</dt><dd>Space ×2 · A ×2 · Ollie ×2, then catch the grind</dd>
+          <dt>Jump between trams</dt><dd>At Jump now, steer toward the passing roof + Space / A / Ollie</dd>
           <dt>Manual</dt><dd>Hold M · Hold RB</dd>
           <dt>Look around</dt><dd>Q / E · Right stick</dd>
           <dt>Respawn / pause</dt><dd>R / Esc · View / Menu</dd>
+          <dt>World map</dt><dd>F or tap the minimap</dd><dt>Ghost racing</dt><dd>G in the menu</dd>
           <dt>Menu steering</dt><dd>LB / RB</dd><dt>Menu sound</dt><dd>LT / RT</dd>
           <dt>Menu ride / restart</dt><dd>View / X</dd></dl>
         <dl><dt>Menu stick layout</dt><dd>Y</dd><dt>Menu camera follow</dt><dd>B</dd><dt>Menu camera Y</dt><dd>Right-stick click</dd><dt>Menu start spot</dt><dd>Left-stick click</dd><dt>Lighting in Free roam menu</dt><dd>X</dd></dl>
@@ -171,6 +257,125 @@
       <button id="restart-run" class="window-option" hidden>Restart timed run <kbd>X</kbd></button>
     </div>
   </section>
+  <dialog id="rider-room" aria-labelledby="rider-heading">
+    <header>
+      <h2 id="rider-heading">Choose rider</h2>
+      <button id="rider-back" aria-label="Back">×</button>
+    </header>
+    <div class="rider-grid">
+      <button id="rider-skater" class="rider-card" aria-pressed="true">
+        <canvas width="540" height="486" aria-hidden="true"></canvas>
+        <strong>SkaterR</strong><small id="skater-kit-name">Rhino Sunset</small>
+      </button>
+      <button id="rider-agent-t" class="rider-card" aria-pressed="false">
+        <canvas width="540" height="486" aria-hidden="true"></canvas>
+        <strong>Agent T</strong><small>Guest rider</small>
+      </button>
+    </div>
+    <p id="rider-note">All boards and tricks available.</p>
+  </dialog>
+  <dialog id="weather-gods" aria-labelledby="weather-heading">
+    <section class="weather-panel">
+      <header>
+        <h2 id="weather-heading">Weather <em>Gods</em></h2>
+        <button id="weather-close" aria-label="Cancel weather changes" title="Cancel (Esc)">×</button>
+      </header>
+      <div class="weather-row" role="group" aria-labelledby="sky-title">
+        <h3 id="sky-title">Time of day</h3>
+        <div id="weather-time" class="weather-picks"></div>
+      </div>
+      <div class="weather-row" role="group" aria-labelledby="season-title">
+        <h3 id="season-title">Season</h3>
+        <div id="weather-season" class="weather-picks"></div>
+      </div>
+      <div class="weather-row" role="group" aria-labelledby="wind-title">
+        <h3 id="wind-title">Wind from <span id="weather-flow"></span></h3>
+        <div id="weather-direction" class="weather-picks"></div>
+      </div>
+      <div class="weather-row">
+        <h3><label for="weather-strength">Wind force</label> <output id="weather-force" for="weather-strength"></output></h3>
+        <div class="weather-slider">
+          <button id="weather-less" aria-label="Decrease wind">−</button>
+          <input id="weather-strength" type="range" min="0" max="12" value="0">
+          <button id="weather-more" aria-label="Increase wind">+</button>
+        </div>
+      </div>
+      <p class="weather-note">Wind affects speed in free ride only. Frost Park keeps its own sky and snow.</p>
+      <footer>
+        <button id="weather-reset">Reset</button>
+        <button id="weather-apply">Apply weather <span aria-hidden="true">↗</span></button>
+      </footer>
+      <p id="weather-hint"></p>
+    </section>
+    <aside class="weather-live" aria-live="polite">
+      <small>Live preview</small>
+      <strong id="weather-summary"></strong>
+    </aside>
+  </dialog>
+  <dialog id="flag-lobby" aria-labelledby="flag-heading">
+    <header>
+      <div><small><span id="arena-title">PIER ARENA</span> &nbsp; / &nbsp; <span id="arena-mode">SOLO VS AI</span></small>
+        <h2 id="flag-heading">Capture the flag</h2></div>
+      <div class="battle-switch" role="group" aria-label="Match type">
+        <button id="battle-solo" aria-pressed="false">Solo vs AI</button>
+        <button id="battle-local" aria-pressed="true">2 players</button>
+      </div>
+      <strong id="arena-goal">First to 3 · 3:00</strong>
+      <button id="flag-close" aria-label="Close match setup">×</button>
+    </header>
+    <div class="flag-cover" aria-hidden="true"><b>VS</b></div>
+    <div class="flag-teams">
+      <section data-team="0"><h3>01 &nbsp; Tidal <small id="flag-device-0"></small></h3><div id="flag-keys-0"></div></section>
+      <section data-team="1"><h3>02 &nbsp; Ember <small id="flag-device-1"></small></h3><div id="flag-keys-1"></div>
+        <div id="battle-ai" hidden>
+          <label>AI level<select id="battle-opponent">
+            <option value="local" hidden>Two players</option>
+            <option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option>
+          </select></label>
+          <div id="battle-record"></div>
+        </div>
+      </section>
+    </div>
+    <p id="flag-instructions">Steal the rival flag and bring it home while yours is safe. <b>Double-tap brake</b> with a flag to turn 180°. Tag the carrier on your half, then skate over your flag to return it.</p>
+    <p id="snow-instructions" hidden>Face your rival to lock on. <b>Hold Throw</b> to keep firing. Grind to reload faster, ollie over snowballs or hide behind the forts. Double-tap brake to turn 180°.</p>
+    <footer>
+      <label>Board<select id="flag-board"></select></label>
+      <small id="battle-pad" hidden>Y · Mode<br>D-pad · Level</small>
+      <button id="flag-start" autofocus>Start match <span>↗</span></button>
+    </footer>
+  </dialog>
+  <dialog id="race-hub" aria-labelledby="ghost-heading">
+    <header>
+      <h2 id="ghost-heading">Ghost racing</h2>
+      <button id="race-close" aria-label="Close ghost racing">×</button>
+    </header>
+    <div class="race-grid">
+      <section id="race-picker" aria-label="Courses">
+        <div class="race-tabs">
+          <button data-races="all">All courses</button>
+          <button data-races="team">Team Rhino</button>
+          <button data-races="saved">My ghosts</button>
+        </div>
+        <div class="race-search-line">
+          <input id="race-search" type="search" aria-label="Find a race" placeholder="Find a race" autocomplete="off">
+          <span id="race-count"></span>
+        </div>
+        <div id="race-list"></div>
+      </section>
+      <section id="race-preview" aria-live="polite">
+        <h3 id="race-title"></h3>
+        <div class="race-spec"><span id="race-gates"></span><span id="race-target"></span></div>
+        <canvas id="race-route" width="720" height="304" aria-label="Course shape"></canvas>
+        <div class="race-pace"><span id="race-opponent"></span><strong id="race-time"></strong></div>
+        <div id="team-progress" hidden></div>
+        <p id="race-instruction"></p>
+        <label class="race-board">Board<select id="race-board"></select></label>
+        <button id="race-start" class="primary">Race ghost</button>
+      </section>
+      <p id="race-empty" hidden>No matching ghosts. Choose All courses to record a new run.</p>
+    </div>
+    <footer>↑ ↓ &nbsp; Course &nbsp; · &nbsp; LB / RB &nbsp; Board &nbsp; · &nbsp; Enter / A &nbsp; Ride &nbsp; · &nbsp; Esc / B &nbsp; Back</footer>
+  </dialog>
 </main>
 </body>
 </html>
